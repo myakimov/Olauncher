@@ -62,6 +62,8 @@ class HabitsFragment : Fragment() {
     private var today = HabitStats.today()
     private val weekStart = HabitStats.localeWeekStart()
     private var dialog: OlDialog? = null
+    /** Lists habits not due today too; a fragment field, so it's off each time Habits opens. */
+    private var showAll = false
     private val adapter = Adapter()
 
     private val viewModel: MainViewModel by activityViewModels()
@@ -84,6 +86,11 @@ class HabitsFragment : Fragment() {
         binding.root.setOnTouchListener(swipeBack)
         binding.list.addOnItemTouchListener(swipeBack)
         binding.add.setOnClickListener { showEditor(null, null) }
+        binding.showAll.setOnClickListener {
+            showAll = !showAll
+            binding.showAll.setTextColor(requireContext().getColorFromAttr(if (showAll) R.attr.primaryColor else R.attr.primaryColorTrans50))
+            render()
+        }
         tintLabel(binding.habitsLabel)
     }
 
@@ -112,7 +119,7 @@ class HabitsFragment : Fragment() {
     private fun render() {
         // added order whatever the state: ticking never moves an item
         val tasks = data.tasks.filter { it.doneOn == null || it.doneOn == today }.map { Row.TaskRow(it) }
-        val rows = data.habits.filter { HabitStats.isDue(it, today) }.map { Row.HabitRow(it) } +
+        val rows = data.habits.filter { showAll || HabitStats.isDue(it, today) }.map { Row.HabitRow(it) } +
             (if (tasks.isEmpty()) emptyList() else listOf(Row.TasksHeader) + tasks)
         adapter.rows = rows
         adapter.notifyDataSetChanged()
@@ -426,6 +433,12 @@ class HabitsFragment : Fragment() {
         label.context.accentColor()?.let { label.setTextColor(it) }
     }
 
+    /** Short weekday names in the locale's week order, e.g. "Mon, Wed". */
+    private fun weekdayNames(days: Set<Int>): String {
+        val names = DateFormatSymbols.getInstance().shortWeekdays // indexed by Calendar.SUNDAY..SATURDAY
+        return (0 until 7).map { (weekStart - 1 + it) % 7 + 1 }.filter { it in days }.joinToString(", ") { names[it % 7 + 1] }
+    }
+
     private fun weight() = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
 
     // --- swipe back ------------------------------------------------------------------------
@@ -508,15 +521,19 @@ class HabitsFragment : Fragment() {
                 Row.TasksHeader -> Unit
                 is Row.HabitRow -> {
                     val h = row.habit
-                    val done = today in h.done
+                    val due = HabitStats.isDue(h, today) // false only while "All" is on
+                    val done = due && today in h.done
                     b.name.text = h.name
                     setRowIcon(b.name, HabitIcons.resolve(h.icon, isTask = false))
                     strike(b.name, "h${h.id}", done)
                     b.detail.setTextColor(context.accentColor() ?: context.getColorFromAttr(R.attr.primaryColorTrans50))
-                    b.detail.text = (h.schedule as? Schedule.Weekly)?.let {
-                        getString(R.string.habit_this_week, HabitStats.weekProgress(h, today, weekStart), it.target)
-                    }.orEmpty()
-                    b.root.setOnClickListener { animateRow = "h${h.id}"; toggle(h, today) }
+                    b.detail.text = when (val s = h.schedule) {
+                        is Schedule.Weekly -> getString(R.string.habit_this_week, HabitStats.weekProgress(h, today, weekStart), s.target)
+                        is Schedule.Weekdays -> if (due) "" else weekdayNames(s.days)
+                        Schedule.Daily -> ""
+                    }
+                    // not due today: not tickable, but the long-press menu still edits or deletes it
+                    b.root.setOnClickListener { if (due) { animateRow = "h${h.id}"; toggle(h, today) } }
                     b.root.setOnLongClickListener {
                         b.name.showPopupMenu(configure = { menu ->
                             menu.add(0, 1, 0, R.string.habit_progress)

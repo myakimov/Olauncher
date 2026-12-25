@@ -225,5 +225,6 @@
     <string name="habit_reminders_channel">Habit reminders</string>
     <string name="habit_notifications_blocked">Reminder saved, but notifications are blocked</string>
     <string name="habits_swipe">Habits swipe</string>
+    <string name="habits_all">All</string>
     <string name="habits_summary_description">%1$d habits and %2$d tasks left today</string>
 </resources>

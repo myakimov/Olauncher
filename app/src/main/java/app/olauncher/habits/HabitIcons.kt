@@ -31,6 +31,7 @@ object HabitIcons {
         "translate" to R.drawable.habit_icon_translate,
         "music_note" to R.drawable.habit_icon_music_note,
         "palette" to R.drawable.habit_icon_palette,
+        "chess_knight" to R.drawable.habit_icon_chess_knight,
         "mobile_off" to R.drawable.habit_icon_mobile_off,
         "do_not_disturb_on" to R.drawable.habit_icon_do_not_disturb_on,
         "timer" to R.drawable.habit_icon_timer,

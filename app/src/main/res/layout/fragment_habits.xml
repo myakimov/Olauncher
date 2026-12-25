@@ -32,6 +32,19 @@
             android:text="@string/habits"
             android:textColor="?attr/primaryColorTrans50" />
 
+        <!-- Shows habits not due today too, so they can be edited or deleted; off each time Habits opens -->
+        <TextView
+            android:id="@+id/showAll"
+            style="@style/TextSmallBold"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_vertical"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="8dp"
+            android:text="@string/habits_all"
+            android:textColor="?attr/primaryColorTrans50" />
+
         <TextView
             android:id="@+id/add"
             style="@style/TextLarge"
