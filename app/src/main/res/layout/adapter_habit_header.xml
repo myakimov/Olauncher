@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Section label, same style as the screen's "Habits" label -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/TextSmallBold"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingHorizontal="24dp"
+    android:paddingTop="32dp"
+    android:paddingBottom="4dp"
+    android:text="@string/tasks"
+    android:textColor="?attr/primaryColorTrans50" />

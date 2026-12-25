@@ -57,21 +57,41 @@
             tools:text="Thu, 30 Dec" />
     </LinearLayout>
 
-    <!-- Screen time-->
-    <androidx.appcompat.widget.AppCompatTextView
-        android:id="@+id/tvScreenTime"
-        style="@style/TextSmall"
+    <!-- Screen time and today's habits summary, positioned together in code -->
+    <LinearLayout
+        android:id="@+id/statusColumn"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="end"
         android:layout_marginHorizontal="74dp"
         android:layout_marginTop="72dp"
-        android:gravity="center"
-        android:padding="10dp"
-        android:textSize="@dimen/date_size"
-        android:visibility="gone"
-        tools:text="2h 11m"
-        tools:visibility="visible" />
+        android:gravity="end"
+        android:orientation="vertical">
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/tvScreenTime"
+            style="@style/TextSmall"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:padding="10dp"
+            android:textSize="@dimen/date_size"
+            android:visibility="gone"
+            tools:text="2h 11m"
+            tools:visibility="visible" />
+
+        <!-- Tasks and habits left today; under screen time, or in its place -->
+        <TextView
+            android:id="@+id/tvHabitsSummary"
+            style="@style/TextSmall"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:paddingHorizontal="10dp"
+            android:paddingBottom="10dp"
+            android:visibility="gone"
+            tools:text="2 / 3"
+            tools:visibility="visible" />
+    </LinearLayout>
 
     <!-- Home apps-->
     <LinearLayout

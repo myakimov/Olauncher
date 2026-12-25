@@ -2,15 +2,24 @@ package app.olauncher.ui
 
 import android.content.Context
 import android.content.pm.LauncherApps
+import android.graphics.Color
+import android.graphics.drawable.Drawable
+import android.os.Build
 import android.os.UserHandle
 import android.text.Editable
+import android.text.SpannableString
+import android.text.Spanned
 import android.text.TextWatcher
+import android.text.style.DynamicDrawableSpan
+import android.text.style.ImageSpan
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.widget.Filter
 import android.widget.Filterable
+import androidx.annotation.RequiresApi
+import androidx.core.graphics.drawable.toDrawable
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
@@ -23,11 +32,18 @@ import app.olauncher.databinding.AdapterPrivateSpaceHeaderBinding
 import app.olauncher.helper.appLabelMatches
 import app.olauncher.helper.hideKeyboard
 import app.olauncher.helper.isSystemApp
+import app.olauncher.helper.loadTintedIcon
 import app.olauncher.helper.showKeyboard
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class AppDrawerAdapter(
     private var flag: Int,
     private val appLabelGravity: Int,
+    private val iconScope: CoroutineScope,
     private val appClickListener: (AppModel) -> Unit,
     private val appInfoListener: (AppModel) -> Unit,
     private val appDeleteListener: (AppModel) -> Unit,
@@ -64,6 +80,7 @@ class AppDrawerAdapter(
     private var autoLaunchedQuery: String? = null
     var allowAutoLaunch = true
     private val appFilter = createAppFilter()
+    private val iconCache = mutableMapOf<AppModel, Drawable>()
     private val myUserHandle = android.os.Process.myUserHandle()
 
     var appsList: MutableList<AppModel> = mutableListOf()
@@ -109,17 +126,20 @@ class AppDrawerAdapter(
                     )
                 }
 
-                is ViewHolder -> holder.bind(
-                    flag,
-                    appLabelGravity,
-                    myUserHandle,
-                    appModel,
-                    appClickListener,
-                    appDeleteListener,
-                    appInfoListener,
-                    appHideListener,
-                    appRenameListener
-                )
+                is ViewHolder -> {
+                    holder.bind(
+                        flag,
+                        appLabelGravity,
+                        myUserHandle,
+                        appModel,
+                        appClickListener,
+                        appDeleteListener,
+                        appInfoListener,
+                        appHideListener,
+                        appRenameListener
+                    )
+                    holder.bindIcon(appModel, iconCache, iconScope)
+                }
             }
         } catch (e: Exception) {
             e.printStackTrace()
@@ -219,6 +239,41 @@ class AppDrawerAdapter(
 
     class ViewHolder(private val binding: AdapterAppDrawerBinding) :
         RecyclerView.ViewHolder(binding.root) {
+        private var iconJob: Job? = null
+
+        /** Adds the icon to the title set by [bind], loading it in the background the first time. */
+        fun bindIcon(appModel: AppModel, cache: MutableMap<AppModel, Drawable>, scope: CoroutineScope) {
+            iconJob?.cancel()
+            // The tint needs Android 12; the bottom-padding item has no package
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || appModel.appPackage.isEmpty()) return
+
+            val label = binding.appTitle.text.toString()
+            val cached = cache[appModel]
+            if (cached != null) {
+                showIcon(label, cached)
+                return
+            }
+            val size = binding.appTitle.textSize.toInt()
+            // Holds the space so the label doesn't jump when the icon arrives
+            showIcon(label, Color.TRANSPARENT.toDrawable().apply { setBounds(0, 0, size, size) })
+            iconJob = scope.launch {
+                val icon = withContext(Dispatchers.Default) {
+                    itemView.context.loadTintedIcon(appModel, size)
+                } ?: return@launch
+                cache[appModel] = icon
+                showIcon(label, icon)
+            }
+        }
+
+        /** Inline in the text, so the icon stays next to the label in every alignment while the whole row is tappable. */
+        @RequiresApi(Build.VERSION_CODES.S)
+        private fun showIcon(label: String, icon: Drawable) {
+            // Non-breaking spaces: one replaced by the icon, one as the gap. A long label must not wrap below the icon
+            binding.appTitle.text = SpannableString("\u00A0\u2007$label").apply {
+                setSpan(ImageSpan(icon, DynamicDrawableSpan.ALIGN_CENTER), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+        }
+
         fun bind(
             flag: Int,
             appLabelGravity: Int,

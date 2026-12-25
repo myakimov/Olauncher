@@ -24,7 +24,20 @@
             app:exitAnim="@anim/fade_exit"
             app:popEnterAnim="@anim/fade_enter"
             app:popExitAnim="@anim/fade_exit" />
+        <action
+            android:id="@+id/action_mainFragment_to_habitsFragment"
+            app:destination="@id/habitsFragment"
+            app:enterAnim="@anim/fade_enter"
+            app:exitAnim="@anim/fade_exit"
+            app:popEnterAnim="@anim/fade_enter"
+            app:popExitAnim="@anim/fade_exit" />
     </fragment>
+
+    <fragment
+        android:id="@+id/habitsFragment"
+        android:name="app.olauncher.habits.HabitsFragment"
+        android:label="HabitsFragment"
+        tools:layout="@layout/fragment_habits" />
 
     <fragment
         android:id="@+id/appListFragment"

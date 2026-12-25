@@ -5,9 +5,11 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.LauncherApps
 import android.content.res.Configuration
+import android.graphics.drawable.Drawable
 import android.os.BatteryManager
 import android.os.Build
 import android.os.Bundle
+import android.text.style.ImageSpan
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
@@ -18,11 +20,14 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.annotation.RequiresApi
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.content.ContextCompat
 import androidx.core.os.bundleOf
+import androidx.core.text.buildSpannedString
+import androidx.core.text.inSpans
 import androidx.core.view.isVisible
-import androidx.core.view.setPadding
 import androidx.lifecycle.Observer
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import app.olauncher.MainViewModel
 import app.olauncher.R
@@ -30,12 +35,16 @@ import app.olauncher.data.AppModel
 import app.olauncher.data.Constants
 import app.olauncher.data.Prefs
 import app.olauncher.databinding.FragmentHomeBinding
+import app.olauncher.habits.HabitIcons
+import app.olauncher.habits.HabitStats
+import app.olauncher.habits.HabitStore
+import app.olauncher.helper.accentColor
 import app.olauncher.helper.appUsagePermissionGranted
 import app.olauncher.helper.dpToPx
 import app.olauncher.helper.expandNotificationDrawer
 import app.olauncher.helper.getChangedAppTheme
+import app.olauncher.helper.getTintedIcon
 import app.olauncher.helper.getUserHandleFromString
-import app.olauncher.helper.isPackageInstalled
 import app.olauncher.helper.openAlarmApp
 import app.olauncher.helper.openCalendar
 import app.olauncher.helper.openCameraApp
@@ -47,6 +56,9 @@ import app.olauncher.listener.ViewSwipeTouchListener
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListener {
 
@@ -292,7 +304,10 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
 
         viewModel.getTodaysScreenTime()
         binding.tvScreenTime.visibility = View.VISIBLE
+    }
 
+    /** Places screen time and the habits summary under it; also when screen time is hidden, so the summary takes its place. */
+    private fun positionStatusColumn() {
         val isLandscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         val horizontalMargin = if (isLandscape) 64.dpToPx() else 10.dpToPx()
         val marginTop = if (isLandscape) {
@@ -309,13 +324,47 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             marginEnd = horizontalMargin
             gravity = if (prefs.homeAlignment == Gravity.END) Gravity.START else Gravity.END
         }
-        binding.tvScreenTime.layoutParams = params
-        binding.tvScreenTime.setPadding(10.dpToPx())
+        binding.statusColumn.layoutParams = params
+        binding.statusColumn.gravity = params.gravity
+    }
+
+    /** Task and habit icons with what's left of each today; hidden when nothing is on today and before Android 12. */
+    private fun populateHabitsSummary() {
+        val context = requireContext()
+        val accent = context.accentColor() ?: return
+        viewLifecycleOwner.lifecycleScope.launch {
+            val loaded = withContext(Dispatchers.IO) { runCatching { HabitStore(context).load() } }
+            val summary = _binding?.tvHabitsSummary ?: return@launch
+            // a damaged file must never crash the home screen; the line just stays hidden
+            val data = loaded.getOrElse { summary.isVisible = false; return@launch }
+            val today = HabitStats.today()
+            summary.isVisible = HabitStats.anythingToday(data, today)
+            if (!summary.isVisible) return@launch
+            val (tasks, habits) = HabitStats.leftToday(data, today, HabitStats.localeWeekStart())
+            fun icon(key: String): ImageSpan {
+                val size = summary.textSize.toInt()
+                val drawable = ContextCompat.getDrawable(context, HabitIcons.all.getValue(key))!!.mutate().apply {
+                    setTint(accent)
+                    setBounds(0, 0, size, size)
+                }
+                return ImageSpan(drawable, ImageSpan.ALIGN_CENTER)
+            }
+            summary.text = buildSpannedString {
+                // same order as the Habits screen: habits, then tasks
+                inSpans(icon(HabitIcons.DEFAULT_HABIT)) { append("\u21BB") }
+                append(" $habits  /  ")
+                inSpans(icon(HabitIcons.DEFAULT_TASK)) { append("\u2713") }
+                append(" $tasks")
+            }
+            summary.contentDescription = getString(R.string.habits_summary_description, habits, tasks)
+        }
     }
 
     private fun populateHomeScreen(appCountUpdated: Boolean) {
         if (appCountUpdated) hideHomeApps()
         populateDateTime()
+        positionStatusColumn()
+        populateHabitsSummary()
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
             populateScreenTime()
@@ -387,13 +436,15 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         isShortcut: Boolean,
         shortcutId: String?,
     ): Boolean {
+        // Cleared up front so an emptied slot never keeps its old icon
+        textView.setCompoundDrawablesRelative(null, null, null, null)
+
         // Get user handle for the app/shortcut
         val userHandle = getUserHandleFromString(requireContext(), userString)
+        val launcherApps = requireContext().getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
 
         // If it's a shortcut, verify it still exists
         if (isShortcut) {
-            val launcherApps = requireContext().getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
-
             // Query for the specific shortcut
             val query = LauncherApps.ShortcutQuery().apply {
                 setPackage(packageName)
@@ -403,8 +454,10 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
             try {
                 val shortcuts = launcherApps.getShortcuts(query, userHandle)
                 // Check if our shortcut still exists
-                if (shortcuts?.any { it.id == shortcutId } == true) {
+                val shortcut = shortcuts?.find { it.id == shortcutId }
+                if (shortcut != null) {
                     textView.text = appName
+                    setHomeAppIcon(textView) { requireContext().getTintedIcon(shortcut, it) }
                     return true
                 }
                 textView.text = ""
@@ -417,12 +470,25 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         }
 
         // Regular app check
-        if (isPackageInstalled(requireContext(), packageName, userString)) {
+        val activities = launcherApps.getActivityList(packageName, userHandle)
+        if (activities.isNotEmpty()) {
             textView.text = appName
+            // A package can have several launcher activities, each with its own icon
+            val className = prefs.getAppActivityClassName(textView.tag.toString().toInt())
+            val activity = activities.find { it.componentName.className == className } ?: activities.first()
+            setHomeAppIcon(textView) { requireContext().getTintedIcon(activity, it) }
             return true
         }
         textView.text = ""
         return false
+    }
+
+    private fun setHomeAppIcon(textView: TextView, getIcon: (size: Int) -> Drawable?) {
+        // Follows the app's text size setting
+        val size = textView.textSize.toInt()
+        val tintedIcon = getIcon(size) ?: return
+        textView.compoundDrawablePadding = size / 2
+        textView.setCompoundDrawablesRelative(tintedIcon, null, null, null)
     }
 
     private fun hideHomeApps() {
@@ -507,7 +573,10 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         )
     }
 
+    private fun openHabits() = findNavController().navigate(R.id.action_mainFragment_to_habitsFragment)
+
     private fun openSwipeRightApp() {
+        if (prefs.habitsSwipeSide == Constants.HabitsSwipe.RIGHT) return openHabits()
         if (!prefs.swipeRightEnabled) return
         launchAppOrShortcut(
             appName = prefs.appNameSwipeRight,
@@ -521,6 +590,7 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     private fun openSwipeLeftApp() {
+        if (prefs.habitsSwipeSide == Constants.HabitsSwipe.LEFT) return openHabits()
         if (!prefs.swipeLeftEnabled) return
         launchAppOrShortcut(
             appName = prefs.appNameSwipeLeft,

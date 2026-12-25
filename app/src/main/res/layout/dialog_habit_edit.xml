@@ -1,0 +1,264 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="16dp"
+    android:orientation="vertical">
+
+    <!-- Habit / Task, only when adding -->
+    <LinearLayout
+        android:id="@+id/kindRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/kindHabit"
+            style="@style/TextSmallBold"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="?attr/selectableItemBackground"
+            android:focusable="true"
+            android:paddingVertical="8dp"
+            android:paddingEnd="24dp"
+            android:text="@string/habit"
+            tools:ignore="RtlSymmetry" />
+
+        <TextView
+            android:id="@+id/kindTask"
+            style="@style/TextSmallBold"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="?attr/selectableItemBackground"
+            android:focusable="true"
+            android:paddingVertical="8dp"
+            android:text="@string/task" />
+    </LinearLayout>
+
+    <EditText
+        android:id="@+id/name"
+        style="@style/TextLarge"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@null"
+        android:hint="@string/habit_name_hint"
+        android:importantForAutofill="no"
+        android:inputType="textCapSentences"
+        android:maxLines="2"
+        android:paddingVertical="8dp"
+        android:textColor="?attr/primaryColor"
+        android:textCursorDrawable="@null" />
+
+    <!-- Icon choices, filled in code; hidden before Android 12 (no accent color, no icons) -->
+    <HorizontalScrollView
+        android:id="@+id/iconPicker"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:id="@+id/iconRow"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal" />
+    </HorizontalScrollView>
+
+    <LinearLayout
+        android:id="@+id/habitOptions"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/scheduleDaily"
+                style="@style/TextSmallBold"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="?attr/selectableItemBackground"
+                android:focusable="true"
+                android:paddingVertical="8dp"
+                android:paddingEnd="20dp"
+                android:text="@string/habit_every_day"
+                tools:ignore="RtlSymmetry" />
+
+            <TextView
+                android:id="@+id/scheduleWeekdays"
+                style="@style/TextSmallBold"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="?attr/selectableItemBackground"
+                android:focusable="true"
+                android:paddingVertical="8dp"
+                android:paddingEnd="20dp"
+                android:text="@string/habit_weekdays"
+                tools:ignore="RtlSymmetry" />
+
+            <TextView
+                android:id="@+id/scheduleWeekly"
+                style="@style/TextSmallBold"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="?attr/selectableItemBackground"
+                android:focusable="true"
+                android:paddingVertical="8dp"
+                android:text="@string/habit_per_week" />
+        </LinearLayout>
+
+        <!-- Seven weekday toggles, filled in code in locale week order -->
+        <LinearLayout
+            android:id="@+id/weekdays"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:orientation="horizontal" />
+
+        <LinearLayout
+            android:id="@+id/weeklyTarget"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="center"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/targetMinus"
+                style="@style/TextSmallBold"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:background="?attr/selectableItemBackground"
+                android:focusable="true"
+                android:gravity="center"
+                android:paddingVertical="10dp"
+                android:text="\u2212"
+                android:textSize="20sp"
+                tools:ignore="HardcodedText" />
+
+            <TextView
+                android:id="@+id/targetValue"
+                style="@style/TextSmallBold"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="2"
+                android:gravity="center"
+                android:paddingVertical="10dp"
+                tools:text="3 times a week" />
+
+            <TextView
+                android:id="@+id/targetPlus"
+                style="@style/TextSmallBold"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:background="?attr/selectableItemBackground"
+                android:focusable="true"
+                android:gravity="center"
+                android:paddingVertical="10dp"
+                android:text="+"
+                android:textSize="20sp"
+                tools:ignore="HardcodedText" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:orientation="horizontal">
+
+            <TextView
+                style="@style/TextSmall"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:paddingVertical="8dp"
+                android:text="@string/habit_reminder"
+                android:textColor="?attr/primaryColor" />
+
+            <TextView
+                android:id="@+id/reminderRemove"
+                style="@style/TextSmall"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="?attr/selectableItemBackground"
+                android:focusable="true"
+                android:padding="8dp"
+                android:text="@string/remove"
+                android:textColor="?attr/primaryColorTrans50" />
+
+            <TextView
+                android:id="@+id/reminderTime"
+                style="@style/TextSmallBold"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="?attr/selectableItemBackground"
+                android:focusable="true"
+                android:padding="8dp"
+                tools:text="21:00" />
+        </LinearLayout>
+
+        <!-- Shown while a reminder is set; stock time pickers bring their own Material look -->
+        <LinearLayout
+            android:id="@+id/reminderStepper"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/hourMinus"
+                style="@style/TextSmallBold"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:background="?attr/selectableItemBackground"
+                android:focusable="true"
+                android:gravity="center"
+                android:paddingVertical="10dp"
+                android:text="@string/habit_hour_minus" />
+
+            <TextView
+                android:id="@+id/hourPlus"
+                style="@style/TextSmallBold"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:background="?attr/selectableItemBackground"
+                android:focusable="true"
+                android:gravity="center"
+                android:paddingVertical="10dp"
+                android:text="@string/habit_hour_plus" />
+
+            <TextView
+                android:id="@+id/minuteMinus"
+                style="@style/TextSmallBold"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:background="?attr/selectableItemBackground"
+                android:focusable="true"
+                android:gravity="center"
+                android:paddingVertical="10dp"
+                android:text="@string/habit_minute_minus" />
+
+            <TextView
+                android:id="@+id/minutePlus"
+                style="@style/TextSmallBold"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:background="?attr/selectableItemBackground"
+                android:focusable="true"
+                android:gravity="center"
+                android:paddingVertical="10dp"
+                android:text="@string/habit_minute_plus" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

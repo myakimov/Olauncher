@@ -23,6 +23,7 @@ import androidx.navigation.NavController
 import androidx.navigation.findNavController
 import app.olauncher.data.Constants
 import app.olauncher.data.Prefs
+import app.olauncher.habits.Reminders
 import app.olauncher.databinding.ActivityMainBinding
 import app.olauncher.helper.getColorFromAttr
 import app.olauncher.helper.hasBeenDays
@@ -44,6 +45,7 @@ import app.olauncher.helper.shareApp
 import app.olauncher.helper.showLauncherSelector
 import app.olauncher.helper.showMessageDialog
 import app.olauncher.helper.showToast
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -94,6 +96,9 @@ class MainActivity : AppCompatActivity() {
             }
         }
         onBackPressedDispatcher.addCallback(this, onBackPressedCallback)
+        if (savedInstanceState == null) openHabitsIfAsked(intent)
+        // Force-stop and restoring a backup on a new phone drop alarms without a boot to set them again
+        lifecycleScope.launch(Dispatchers.IO) { Reminders.scheduleAll(applicationContext) }
 
         if (prefs.firstOpen) {
             viewModel.firstOpen(true)
@@ -135,6 +140,8 @@ class MainActivity : AppCompatActivity() {
         isResumed = true
         viewModel.isPrivateSpaceToggling = false
         viewModel.getAppList()
+        if (viewModel.openHabitsPending && navController.currentDestination?.id != R.id.habitsFragment)
+            navController.navigate(R.id.habitsFragment)
     }
 
     private fun registerShortcutCallback() {
@@ -166,6 +173,12 @@ class MainActivity : AppCompatActivity() {
         launcherApps.registerCallback(launcherAppsCallback!!)
     }
 
+    override fun onPause() {
+        // Kept through a recreate(), whose onStop pops back home, so the new instance opens Habits again
+        if (!isChangingConfigurations) viewModel.openHabitsPending = false
+        super.onPause()
+    }
+
     override fun onStop() {
         isResumed = false
         backToHomeScreen()
@@ -184,6 +197,14 @@ class MainActivity : AppCompatActivity() {
         // if (alreadyHome && isResumed && prefs.homeButtonShowRecents)
         //     viewModel.showRecentApps.call()
         super.onNewIntent(intent)
+        openHabitsIfAsked(intent)
+    }
+
+    /** A habit reminder notification asks to land on the Habits screen; [onResume] goes there. */
+    private fun openHabitsIfAsked(intent: Intent?) {
+        if (intent?.getStringExtra(Reminders.EXTRA_OPEN) != Reminders.OPEN_HABITS) return
+        intent.removeExtra(Reminders.EXTRA_OPEN)
+        viewModel.openHabitsPending = true
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -344,7 +365,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun backToHomeScreen() {
-        if (viewModel.isPrivateSpaceToggling) return
+        if (viewModel.isPrivateSpaceToggling || viewModel.isRequestingPermission) return
         messageDialog?.dismiss()
         if (navController.currentDestination?.id != R.id.mainFragment)
             navController.popBackStack(R.id.mainFragment, false)

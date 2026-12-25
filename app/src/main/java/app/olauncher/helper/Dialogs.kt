@@ -68,6 +68,7 @@ class OlDialog(context: Context) : AlertDialog(context) {
  * Builds a dialog using the app's own layout: a title row with a close icon,
  * an optional [message] or custom [content], and a text [action] at the end.
  * [content] receives the container so the inflated view keeps its XML margins.
+ * [titleText] replaces [title] for titles that aren't resources; the dialog stays open while [validate] is false.
  */
 fun Context.createDialog(
     @StringRes title: Int,
@@ -76,11 +77,13 @@ fun Context.createDialog(
     @StringRes neutral: Int = 0,
     onNeutral: () -> Unit = {},
     onAction: () -> Unit = {},
+    titleText: CharSequence? = null,
+    validate: () -> Boolean = { true },
     content: ((ViewGroup) -> View)? = null,
 ): OlDialog {
     val dialog = OlDialog(this)
     val binding = DialogBaseBinding.inflate(LayoutInflater.from(dialog.context))
-    binding.tvTitle.setText(title)
+    if (titleText != null) binding.tvTitle.text = titleText else binding.tvTitle.setText(title)
     binding.tvAction.setText(action)
     if (message != 0) {
         binding.tvMessage.setText(message)
@@ -101,6 +104,7 @@ fun Context.createDialog(
         dialog.dismiss()
     }
     binding.tvAction.setOnClickListener {
+        if (!validate()) return@setOnClickListener
         onAction()
         dialog.dismiss()
     }

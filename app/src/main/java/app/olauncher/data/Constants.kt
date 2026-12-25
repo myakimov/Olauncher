@@ -41,6 +41,12 @@ object Constants {
         }
     }
 
+    object HabitsSwipe {
+        const val OFF = 0
+        const val LEFT = 1
+        const val RIGHT = 2
+    }
+
     object CharacterIndicator {
         const val SHOW = 102
         const val HIDE = 101

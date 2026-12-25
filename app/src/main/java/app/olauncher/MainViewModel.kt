@@ -62,6 +62,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     // Suppress backToHomeScreen during Private Space lock/unlock auth
     var isPrivateSpaceToggling = false
+    /** A system permission prompt is over us; stopping for it must not drop back to home. */
+    var isRequestingPermission = false
+    /** A reminder notification asked for Habits; survives the launcher's own recreate(). */
+    var openHabitsPending = false
 
     val showDialog = SingleLiveEvent<String>()
     val checkForMessages = SingleLiveEvent<Unit?>()

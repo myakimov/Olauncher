@@ -1,6 +1,11 @@
 apply plugin: 'com.android.application'
 apply plugin: 'kotlin-android'
 
+// Release signing key, kept out of git. Without it the release build is left unsigned
+def localProperties = new Properties()
+def localPropertiesFile = rootProject.file('local.properties')
+if (localPropertiesFile.exists()) localPropertiesFile.withInputStream { localProperties.load(it) }
+
 android {
     compileSdk 36
 
@@ -24,8 +29,20 @@ android {
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        if (localProperties['RELEASE_STORE_FILE']) {
+            release {
+                storeFile file(localProperties['RELEASE_STORE_FILE'])
+                storePassword localProperties['RELEASE_STORE_PASSWORD']
+                keyAlias localProperties['RELEASE_KEY_ALIAS']
+                keyPassword localProperties['RELEASE_STORE_PASSWORD']
+            }
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig signingConfigs.findByName('release')
             debuggable false
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
@@ -69,4 +86,6 @@ dependencies {
     implementation libs.material
 
     testImplementation libs.junit
+    // Android's org.json is stubbed in JVM unit tests
+    testImplementation libs.org.json
 }

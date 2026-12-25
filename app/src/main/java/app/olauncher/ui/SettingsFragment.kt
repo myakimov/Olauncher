@@ -14,6 +14,7 @@ import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.Menu
 import android.view.View
+import android.widget.TextView
 import android.view.ViewGroup
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatDelegate
@@ -123,6 +124,10 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
 
             R.id.swipeLeftApp -> showAppListIfEnabled(Constants.FLAG_SET_SWIPE_LEFT_APP)
             R.id.swipeRightApp -> showAppListIfEnabled(Constants.FLAG_SET_SWIPE_RIGHT_APP)
+            R.id.habitsSwipe -> {
+                prefs.habitsSwipeSide = (prefs.habitsSwipeSide + 1) % 3 // Off -> Left -> Right
+                populateSwipeApps()
+            }
 
             R.id.aboutOlauncher -> {
                 prefs.aboutClicked = true
@@ -188,6 +193,7 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.dateTime.setOnClickListener(this)
         binding.swipeLeftApp.setOnClickListener(this)
         binding.swipeRightApp.setOnClickListener(this)
+        binding.habitsSwipe.setOnClickListener(this)
         binding.appThemeText.setOnClickListener(this)
         binding.textSizeValue.setOnClickListener(this)
         binding.boldFont.setOnClickListener(this)
@@ -658,12 +664,20 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     }
 
     private fun populateSwipeApps() {
-        binding.swipeLeftApp.text = prefs.appNameSwipeLeft
-        binding.swipeRightApp.text = prefs.appNameSwipeRight
-        if (!prefs.swipeLeftEnabled)
-            binding.swipeLeftApp.setTextColor(requireContext().getColorFromAttr(R.attr.primaryColorTrans50))
-        if (!prefs.swipeRightEnabled)
-            binding.swipeRightApp.setTextColor(requireContext().getColorFromAttr(R.attr.primaryColorTrans50))
+        val side = prefs.habitsSwipeSide
+        fun TextView.showSwipe(appName: String, enabled: Boolean, habits: Boolean) {
+            text = if (habits) getString(R.string.habits) else appName
+            setTextColor(requireContext().getColorFromAttr(if (habits || enabled) R.attr.primaryColor else R.attr.primaryColorTrans50))
+        }
+        binding.swipeLeftApp.showSwipe(prefs.appNameSwipeLeft, prefs.swipeLeftEnabled, side == Constants.HabitsSwipe.LEFT)
+        binding.swipeRightApp.showSwipe(prefs.appNameSwipeRight, prefs.swipeRightEnabled, side == Constants.HabitsSwipe.RIGHT)
+        binding.habitsSwipe.setText(
+            when (side) {
+                Constants.HabitsSwipe.LEFT -> R.string.left
+                Constants.HabitsSwipe.RIGHT -> R.string.right
+                else -> R.string.off
+            }
+        )
     }
 
 //    private fun populateDigitalWellbeing() {
