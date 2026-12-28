@@ -573,10 +573,9 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
         )
     }
 
-    private fun openHabits() = findNavController().navigate(R.id.action_mainFragment_to_habitsFragment)
-
     private fun openSwipeRightApp() {
-        if (prefs.habitsSwipeSide == Constants.HabitsSwipe.RIGHT) return openHabits()
+        if (prefs.habitsSwipeSide == Constants.HabitsSwipe.RIGHT)
+            return findNavController().navigate(R.id.action_mainFragment_to_habitsFragment_swipeRight)
         if (!prefs.swipeRightEnabled) return
         launchAppOrShortcut(
             appName = prefs.appNameSwipeRight,
@@ -590,7 +589,8 @@ class HomeFragment : BaseFragment(), View.OnClickListener, View.OnLongClickListe
     }
 
     private fun openSwipeLeftApp() {
-        if (prefs.habitsSwipeSide == Constants.HabitsSwipe.LEFT) return openHabits()
+        if (prefs.habitsSwipeSide == Constants.HabitsSwipe.LEFT)
+            return findNavController().navigate(R.id.action_mainFragment_to_habitsFragment_swipeLeft)
         if (!prefs.swipeLeftEnabled) return
         launchAppOrShortcut(
             appName = prefs.appNameSwipeLeft,

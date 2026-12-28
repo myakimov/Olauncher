@@ -347,17 +347,19 @@ fun openAppInfo(context: Context, userHandle: UserHandle, packageName: String) {
         context.showToast(context.getString(R.string.unable_to_open_app_info))
 }
 
-suspend fun getBitmapFromURL(src: String?): Bitmap? {
+suspend fun getBitmapFromURL(src: String?, sampleSize: Int = 1): Bitmap? {
     return withContext(Dispatchers.IO) {
         var bitmap: Bitmap? = null
         try {
             val url = URL(src)
             val connection: HttpURLConnection = url
                 .openConnection() as HttpURLConnection
+            connection.connectTimeout = Constants.NETWORK_TIMEOUT_MILLIS
+            connection.readTimeout = Constants.NETWORK_TIMEOUT_MILLIS
             connection.doInput = true
             connection.connect()
             val input: InputStream = connection.inputStream
-            bitmap = BitmapFactory.decodeStream(input)
+            bitmap = BitmapFactory.decodeStream(input, null, BitmapFactory.Options().apply { inSampleSize = sampleSize })
         } catch (e: Exception) {
             e.printStackTrace()
         }
@@ -429,6 +431,60 @@ fun getScreenDimensions(context: Context): Pair<Int, Int> {
     return Pair(point.x, point.y)
 }
 
+private fun downloadWallpaperFeed(): String {
+    val url = URL(Constants.URL_WALLPAPERS)
+    val connection: HttpURLConnection = url.openConnection() as HttpURLConnection
+    connection.connectTimeout = Constants.NETWORK_TIMEOUT_MILLIS
+    connection.readTimeout = Constants.NETWORK_TIMEOUT_MILLIS
+    connection.doInput = true
+    connection.connect()
+
+    val inputStream = connection.inputStream
+    val scanner = Scanner(inputStream)
+    val stringBuffer = StringBuffer()
+    while (scanner.hasNext()) {
+        stringBuffer.append(scanner.nextLine())
+    }
+    return stringBuffer.toString()
+}
+
+/** Every daily wallpaper of [wallType], or an empty list if they can't be loaded. */
+suspend fun getAllWallpapers(wallType: String): List<String> {
+    return withContext(Dispatchers.IO) {
+        try {
+            parseWallpaperUrls(downloadWallpaperFeed(), wallType)
+        } catch (e: Exception) {
+            e.printStackTrace()
+            emptyList()
+        }
+    }
+}
+
+fun parseWallpaperUrls(feed: String, wallType: String): List<String> {
+    val json = JSONObject(feed)
+    return json.keys().asSequence()
+        .map { json.getJSONObject(it).optString(wallType) }
+        .filter { it.isNotBlank() }
+        .distinct()
+        .toList()
+}
+
+/** A small version of the image where the host can resize it, otherwise [url] itself. */
+fun wallpaperPreviewUrl(url: String): String =
+    if (url.startsWith("https://images.unsplash.com/")) url.substringBefore('?') + "?w=300&q=60"
+    else url
+
+fun getWallpaperType(context: Context, appTheme: Int): String {
+    return when (appTheme) {
+        AppCompatDelegate.MODE_NIGHT_YES -> Constants.WALL_TYPE_DARK
+        AppCompatDelegate.MODE_NIGHT_NO -> Constants.WALL_TYPE_LIGHT
+        else -> if (context.isDarkThemeOn())
+            Constants.WALL_TYPE_DARK
+        else
+            Constants.WALL_TYPE_LIGHT
+    }
+}
+
 suspend fun getTodaysWallpaper(wallType: String, firstOpenTime: Long): String {
     return withContext(Dispatchers.IO) {
         var wallpaperUrl: String
@@ -441,19 +497,7 @@ suspend fun getTodaysWallpaper(wallType: String, firstOpenTime: Long): String {
                 String.format("%s_%s", month, day)
             }
 
-            val url = URL(Constants.URL_WALLPAPERS)
-            val connection: HttpURLConnection = url.openConnection() as HttpURLConnection
-            connection.doInput = true
-            connection.connect()
-
-            val inputStream = connection.inputStream
-            val scanner = Scanner(inputStream)
-            val stringBuffer = StringBuffer()
-            while (scanner.hasNext()) {
-                stringBuffer.append(scanner.nextLine())
-            }
-
-            val json = JSONObject(stringBuffer.toString())
+            val json = JSONObject(downloadWallpaperFeed())
             val wallpapers = json.getString(key)
             val wallpapersJson = JSONObject(wallpapers)
             wallpaperUrl = wallpapersJson.getString(wallType)

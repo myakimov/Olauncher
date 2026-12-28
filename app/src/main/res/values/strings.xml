@@ -52,6 +52,13 @@
     <string name="swipe_up_for_apps">1. Swipe up for all apps\n2. Long press anywhere for settings</string>
     <string name="apps_on_home_screen">Apps on home screen</string>
     <string name="daily_wallpaper_update">Daily new wallpaper</string>
+    <string name="choose_wallpaper">Choose wallpaper</string>
+    <string name="choose_wallpaper_message">Set this wallpaper on your home and lock screens? Daily new wallpaper will be turned off.</string>
+    <string name="set_wallpaper">Set wallpaper</string>
+    <string name="unable_to_set_wallpaper">Unable to set wallpaper</string>
+    <string name="unable_to_load_wallpapers">Unable to load wallpapers. Check your connection and try again.</string>
+    <string name="loading">Loading…</string>
+    <string name="wallpaper_number">Wallpaper %d</string>
     <string name="left">Left</string>
     <string name="right">Right</string>
     <string name="center">Center</string>

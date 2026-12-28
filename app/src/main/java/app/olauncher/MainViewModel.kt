@@ -30,6 +30,7 @@ import app.olauncher.helper.hasBeenMinutes
 import app.olauncher.helper.isOlauncherDefault
 import app.olauncher.helper.isPackageInstalled
 import app.olauncher.helper.isPrivateSpaceLocked
+import app.olauncher.helper.setWallpaper
 import app.olauncher.helper.showToast
 import app.olauncher.helper.usageStats.EventLogWrapper
 import kotlinx.coroutines.Dispatchers
@@ -55,6 +56,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val homeAppAlignment = MutableLiveData<Int>()
     val screenTimeValue = MutableLiveData<String>()
     private var screenTimeJob: Job? = null
+    private var chooseWallpaperJob: Job? = null
 
     val privateSpaceApps = MutableLiveData<List<AppModel>?>()
     val privateSpaceLocked = MutableLiveData<Boolean>()
@@ -70,6 +72,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val showDialog = SingleLiveEvent<String>()
     val checkForMessages = SingleLiveEvent<Unit?>()
     val resetLauncherLiveData = SingleLiveEvent<Unit?>()
+    val wallpaperChosen = SingleLiveEvent<Unit?>()
     // Home button for recents feature disabled
     // val showRecentApps = SingleLiveEvent<Unit?>()
 
@@ -421,7 +424,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         isOlauncherDefault.value = isOlauncherDefault(appContext)
     }
 
+    /** Sets a wallpaper the user picked and stops the daily ones, so that it stays. */
+    fun chooseWallpaper(url: String) {
+        chooseWallpaperJob?.cancel()
+        chooseWallpaperJob = viewModelScope.launch {
+            if (setWallpaper(appContext, url)) {
+                cancelWallpaperWorker()
+                wallpaperChosen.call()
+            } else
+                appContext.showToast(R.string.unable_to_set_wallpaper)
+        }
+    }
+
     fun setWallpaperWorker() {
+        // Daily wallpapers were asked for after the choice, so they win
+        chooseWallpaperJob?.cancel()
         val constraints = Constraints.Builder()
             .setRequiredNetworkType(NetworkType.CONNECTED)
             .build()

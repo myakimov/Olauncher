@@ -116,5 +116,6 @@ object Constants {
     const val DIGITAL_WELLBEING_ACTIVITY = "com.google.android.apps.wellbeing.settings.TopLevelSettingsActivity"
     const val DIGITAL_WELLBEING_SAMSUNG_PACKAGE_NAME = "com.samsung.android.forest"
     const val DIGITAL_WELLBEING_SAMSUNG_ACTIVITY = "com.samsung.android.forest.launcher.LauncherActivity"
+    const val NETWORK_TIMEOUT_MILLIS = 15_000
     const val WALLPAPER_WORKER_NAME = "WALLPAPER_WORKER_NAME"
 }

@@ -18,7 +18,6 @@ import androidx.annotation.DrawableRes
 import androidx.core.content.ContextCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.view.isVisible
-import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
@@ -39,6 +38,7 @@ import app.olauncher.helper.dpToPx
 import app.olauncher.helper.getColorFromAttr
 import app.olauncher.helper.showPopupMenu
 import app.olauncher.helper.showToast
+import app.olauncher.ui.BaseFragment
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -46,7 +46,7 @@ import java.text.DateFormatSymbols
 import java.util.Calendar
 import kotlin.math.abs
 
-class HabitsFragment : Fragment() {
+class HabitsFragment : BaseFragment() {
 
     private companion object {
         const val DEFAULT_REMINDER = 20 * 60
